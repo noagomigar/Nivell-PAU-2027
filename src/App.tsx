@@ -2,23 +2,31 @@ import React, { useState, useEffect } from 'react';
 import { ScreenId, SubjectId } from './types';
 import { Navigation } from './components/Navigation';
 import { IniciScreen } from './screens/IniciScreen';
+import { PlanificadorScreen } from './screens/PlanificadorScreen';
 import { TemariScreen } from './screens/TemariScreen';
 import { EstudiRapidScreen } from './screens/EstudiRapidScreen';
 import { TargetesScreen } from './screens/TargetesScreen';
 import { ProgresScreen } from './screens/ProgresScreen';
 import { useRepository } from './hooks/useRepository';
+import { usePlanner } from './hooks/usePlanner';
 
 export const App: React.FC = () => {
   const [currentScreen, setCurrentScreen] = useState<ScreenId>('inici');
   const [targetSubject, setTargetSubject] = useState<SubjectId | undefined>(undefined);
+  const [targetSubtopicId, setTargetSubtopicId] = useState<string | undefined>(undefined);
 
   // Repositori IndexedDB (DAT-01, DAT-03)
   const { repo, ready: repoReady, error: repoError } = useRepository();
+  const planner = usePlanner(repo, repoReady);
 
-  const handleNavigate = (screen: ScreenId, subject?: SubjectId) => {
+  const handleNavigate = (screen: ScreenId, subject?: SubjectId, subtopicId?: string) => {
     setCurrentScreen(screen);
     if (subject) {
       setTargetSubject(subject);
+    }
+    setTargetSubtopicId(subtopicId);
+    if (screen === 'inici' || screen === 'planificador') {
+      void planner.refresh();
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -64,11 +72,20 @@ export const App: React.FC = () => {
 
       <main className="screen-container">
         {currentScreen === 'inici' && (
-          <IniciScreen onNavigate={handleNavigate} repo={repo} repoReady={repoReady} />
+          <IniciScreen onNavigate={handleNavigate} repo={repo} repoReady={repoReady} planner={planner} />
+        )}
+
+        {currentScreen === 'planificador' && (
+          <PlanificadorScreen planner={planner} onNavigate={handleNavigate} />
         )}
 
         {currentScreen === 'temari' && (
-          <TemariScreen initialSubject={targetSubject || 'QUIMICA'} />
+          <TemariScreen
+            initialSubject={targetSubject || 'QUIMICA'}
+            initialSubtopicId={targetSubtopicId}
+            completedExerciseIds={planner.plannerState.completedExerciseIds}
+            onToggleExerciseCompleted={(exerciseId) => void planner.toggleExerciseCompleted(exerciseId)}
+          />
         )}
 
         {currentScreen === 'estudi-rapid' && (

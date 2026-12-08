@@ -1,4 +1,4 @@
-export type ScreenId = 'inici' | 'temari' | 'estudi-rapid' | 'targetes' | 'progres';
+export type ScreenId = 'inici' | 'planificador' | 'temari' | 'estudi-rapid' | 'targetes' | 'progres';
 
 export type SubjectId = 'QUIMICA' | 'BIOLOGIA' | 'MATEMATIQUES';
 

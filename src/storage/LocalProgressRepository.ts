@@ -917,8 +917,11 @@ export class LocalProgressRepository implements ProgressRepository {
             ? {
                 weeklyHoursTarget: existingSettingsRecord.weeklyHoursTarget,
                 examYear: existingSettingsRecord.examYear,
+                ...(existingSettingsRecord.planner ? { planner: existingSettingsRecord.planner } : {}),
               }
             : { ...DEFAULT_SETTINGS };
+          const plannerToSave =
+            s.planner && typeof s.planner === 'object' ? s.planner : baseSettings.planner;
           settingsStore.put({
             _key: SETTINGS_KEY,
             weeklyHoursTarget:
@@ -927,6 +930,7 @@ export class LocalProgressRepository implements ProgressRepository {
                 : baseSettings.weeklyHoursTarget,
             examYear:
               typeof s.examYear === 'number' ? s.examYear : baseSettings.examYear,
+            ...(plannerToSave ? { planner: plannerToSave } : {}),
           });
         }
 

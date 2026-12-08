@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   SubjectId,
   SyllabusBlock,
@@ -35,9 +35,17 @@ import {
 
 interface TemariScreenProps {
   initialSubject?: SubjectId;
+  initialSubtopicId?: string;
+  completedExerciseIds?: Record<string, boolean>;
+  onToggleExerciseCompleted?: (exerciseId: string) => void;
 }
 
-export const TemariScreen: React.FC<TemariScreenProps> = ({ initialSubject = 'QUIMICA' }) => {
+export const TemariScreen: React.FC<TemariScreenProps> = ({
+  initialSubject = 'QUIMICA',
+  initialSubtopicId,
+  completedExerciseIds,
+  onToggleExerciseCompleted,
+}) => {
   const [selectedSubject, setSelectedSubject] = useState<SubjectId>(initialSubject);
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedBlocks, setExpandedBlocks] = useState<Record<string, boolean>>({
@@ -48,9 +56,21 @@ export const TemariScreen: React.FC<TemariScreenProps> = ({ initialSubject = 'QU
     'QUI-T1.1': true,
     'BIO-T1.1': true,
   });
-  const [selectedSubtopicId, setSelectedSubtopicId] = useState<string | null>(null);
+  const [selectedSubtopicId, setSelectedSubtopicId] = useState<string | null>(
+    initialSubtopicId ?? null
+  );
   const [revealedSolutions, setRevealedSolutions] = useState<Record<string, boolean>>({});
   const [revealedCardAnswers, setRevealedCardAnswers] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setSelectedSubject(initialSubject);
+  }, [initialSubject]);
+
+  useEffect(() => {
+    if (initialSubtopicId) {
+      setSelectedSubtopicId(initialSubtopicId);
+    }
+  }, [initialSubtopicId]);
 
   const selectedSubtopic: SyllabusSubtopic | undefined = useMemo(
     () => (selectedSubtopicId ? getSubtopicById(selectedSubtopicId) : undefined),
@@ -494,26 +514,57 @@ export const TemariScreen: React.FC<TemariScreenProps> = ({ initialSubject = 'QU
                   )}
                   <p style={{ fontSize: '0.86rem', margin: 0, lineHeight: 1.55, whiteSpace: 'pre-line' }}>{ex.statement}</p>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setRevealedSolutions((prev) => ({
-                        ...prev,
-                        [ex.exercise_id]: !prev[ex.exercise_id],
-                      }))
-                    }
-                    style={{
-                      alignSelf: 'flex-start',
-                      padding: '0.4rem 0.8rem',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--chem-primary)',
-                      color: 'var(--text-inverse)',
-                      fontSize: '0.8rem',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {revealed ? 'Amagar solució pas a pas' : 'Revelar solució raonada pas a pas'}
-                  </button>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRevealedSolutions((prev) => ({
+                          ...prev,
+                          [ex.exercise_id]: !prev[ex.exercise_id],
+                        }))
+                      }
+                      style={{
+                        alignSelf: 'flex-start',
+                        padding: '0.4rem 0.8rem',
+                        borderRadius: 'var(--radius-sm)',
+                        backgroundColor: 'var(--chem-primary)',
+                        color: 'var(--text-inverse)',
+                        fontSize: '0.8rem',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {revealed ? 'Amagar solució pas a pas' : 'Revelar solució raonada pas a pas'}
+                    </button>
+                    {onToggleExerciseCompleted && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleExerciseCompleted(ex.exercise_id)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.3rem',
+                          padding: '0.4rem 0.75rem',
+                          borderRadius: 'var(--radius-sm)',
+                          border: completedExerciseIds?.[ex.exercise_id]
+                            ? '1px solid #16a34a'
+                            : '1px solid var(--border-medium)',
+                          backgroundColor: completedExerciseIds?.[ex.exercise_id]
+                            ? '#dcfce7'
+                            : 'var(--bg-secondary)',
+                          color: completedExerciseIds?.[ex.exercise_id]
+                            ? '#15803d'
+                            : 'var(--text-primary)',
+                          fontSize: '0.8rem',
+                          fontWeight: 600,
+                        }}
+                      >
+                        <CheckCircle2 size={14} />
+                        {completedExerciseIds?.[ex.exercise_id]
+                          ? 'Exercici completat'
+                          : 'Marcar exercici fet'}
+                      </button>
+                    )}
+                  </div>
 
                   {revealed && (
                     <div

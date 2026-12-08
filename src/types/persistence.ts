@@ -10,6 +10,7 @@
  */
 
 import type { LocalDateString, SrsCardState } from '../domain/srs/Scheduler';
+import type { PlannerState } from './planner';
 
 // ─── Identificadors ───────────────────────────────────────────────────────────
 
@@ -136,6 +137,8 @@ export interface AppSettings {
   weeklyHoursTarget: number;
   /** Any de l'examen. */
   examYear: number;
+  /** Estat del planificador acadèmic i checklist personal (opcional per compatibilitat retroactiva). */
+  planner?: PlannerState;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
