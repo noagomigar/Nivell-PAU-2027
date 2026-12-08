@@ -1,0 +1,83 @@
+:root {
+  /* Fons i superfícies (Marfil i paper editorial) */
+  --bg-primary: #FAF8F5;
+  --bg-secondary: #F3EFE7;
+  --bg-tertiary: #EBE5D9;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #FFFFFF;
+
+  /* Textura de vora */
+  --border-subtle: #E8E2D5;
+  --border-medium: #D7CFC0;
+  --border-strong: #B0A796;
+
+  /* Tipografia: Colors */
+  --text-primary: #1C2421;
+  --text-secondary: #586561;
+  --text-tertiary: #84938E;
+  --text-inverse: #FFFFFF;
+
+  /* Tipografia: Famílies */
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* Matèries principals */
+  /* Química (Verd fosc) */
+  --chem-primary: #174D38;
+  --chem-hover: #113D2C;
+  --chem-soft: #EAF3EF;
+  --chem-border: #9DC4B3;
+  --chem-text: #123C2C;
+
+  /* Biologia (Verd clar com a accent/fons, text contrastat DSN-04) */
+  --bio-primary: #3B7E4C;
+  --bio-hover: #2E663D;
+  --bio-soft: #EDF6F0;
+  --bio-border: #A6D7B3;
+  --bio-text: #1E4E2C;
+
+  /* Matemàtiques (Blau de suport) */
+  --math-primary: #285885;
+  --math-hover: #1F4569;
+  --math-soft: #EDF3F8;
+  --math-border: #A3C5E2;
+  --math-text: #173B5E;
+
+  /* Estats Curriculars */
+  --status-confirmed-bg: #E3F5E7;
+  --status-confirmed-border: #9BDDB0;
+  --status-confirmed-text: #175327;
+
+  --status-ref2025-bg: #FEF3E2;
+  --status-ref2025-border: #F6CD88;
+  --status-ref2025-text: #874C00;
+
+  --status-pending-bg: #F1EFE9;
+  --status-pending-border: #CBC5B9;
+  --status-pending-text: #595349;
+
+  --status-nuance-bg: #F7EEE3;
+  --status-nuance-border: #DFC9AD;
+  --status-nuance-text: #7A4B1A;
+
+  /* Ràdios i ombres */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-full: 9999px;
+
+  --shadow-subtle: 0 1px 2px rgba(28, 36, 33, 0.04);
+  --shadow-card: 0 2px 6px rgba(28, 36, 33, 0.06), 0 1px 2px rgba(28, 36, 33, 0.03);
+  --shadow-elevated: 0 6px 18px rgba(28, 36, 33, 0.08), 0 2px 4px rgba(28, 36, 33, 0.04);
+  --shadow-modal: 0 16px 36px rgba(28, 36, 33, 0.16);
+
+  /* Transicions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+
+  /* Amplada màxima layout */
+  --content-max-width: 900px;
+}
