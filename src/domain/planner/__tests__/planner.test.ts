@@ -180,3 +180,118 @@ describe('Mastery & Difficulty Detection', () => {
     expect(snapshot.subtopicStatuses[sample.subtopic_id]).toBe('needs_review');
   });
 });
+
+describe('Planner Corrections (Hours, Dates, Interleaving, Unavailable Days, Diagnostic, Verification)', () => {
+  it('interleaves Biology and Chemistry from the very start while keeping extra Chemistry prerequisite weight', () => {
+    const baseTasks = buildBaseItineraryTasks();
+    const firstSixStudy = baseTasks.filter((t) => t.kind === 'study').slice(0, 6);
+    const hasBio = firstSixStudy.some((t) => t.subject === 'BIOLOGIA');
+    const hasQui = firstSixStudy.some((t) => t.subject === 'QUIMICA');
+    expect(hasBio).toBe(true);
+    expect(hasQui).toBe(true);
+  });
+
+  it('includes representative exercises from both subjects in the initial diagnostic', () => {
+    const baseTasks = buildBaseItineraryTasks();
+    const diag = baseTasks.find((t) => t.kind === 'diagnostic')!;
+    expect(diag.exerciseIds.length).toBeGreaterThanOrEqual(4);
+    expect(diag.exerciseIds.some((id) => id.includes('QUI'))).toBe(true);
+    expect(diag.exerciseIds.some((id) => id.includes('BIO'))).toBe(true);
+  });
+
+  it('schedules all content, evaluations and mocks by 2027-05-31 and reserves 2027-06-01..08 for light_review only', () => {
+    const snapshot = buildPlannerSnapshot({
+      plannerState: DEFAULT_PLANNER_STATE,
+      openErrors: [],
+      cardStates: [],
+      today: '2026-12-08',
+    });
+
+    expect(snapshot.deficitMinutes).toBe(0);
+    expect(snapshot.projectedContentFinishDate <= '2027-05-31').toBe(true);
+
+    const juneTasks = snapshot.tasks.filter(
+      (t) => t.scheduledDate >= '2027-06-01' && t.scheduledDate <= '2027-06-08'
+    );
+    expect(juneTasks.length).toBeGreaterThan(0);
+    expect(juneTasks.every((t) => t.kind === 'light_review')).toBe(true);
+  });
+
+  it('reports deficit and never shows on_track/ahead when weekly availability cannot fit remaining tasks before 2027-05-31', () => {
+    const lowAvailState: PlannerState = {
+      ...DEFAULT_PLANNER_STATE,
+      availability: { 1: 60, 2: 0, 3: 60, 4: 0, 5: 0, 6: 0, 0: 0 }, // 2h/week
+    };
+    const snapshot = buildPlannerSnapshot({
+      plannerState: lowAvailState,
+      openErrors: [],
+      cardStates: [],
+      today: '2026-12-08',
+    });
+
+    expect(snapshot.deficitMinutes).toBeGreaterThan(0);
+    expect(snapshot.paceStatus).toBe('at_risk');
+    expect(snapshot.paceMessage).toContain('Dèficit');
+  });
+
+  it('skips unavailableDates and redistributes without overloading subsequent days', () => {
+    const state: PlannerState = {
+      ...DEFAULT_PLANNER_STATE,
+      unavailableDates: ['2026-12-08', '2026-12-10'], // dimarts i dijous no disponibles
+    };
+    const snapshot = buildPlannerSnapshot({
+      plannerState: state,
+      openErrors: [],
+      cardStates: [],
+      today: '2026-12-08',
+    });
+
+    expect(snapshot.tasks.some((t) => t.scheduledDate === '2026-12-08')).toBe(false);
+    expect(snapshot.tasks.some((t) => t.scheduledDate === '2026-12-10')).toBe(false);
+
+    // Dimecres 2026-12-09 té màxim 60 min: no s'ha de sobrecarregar
+    const wedMinutes = snapshot.tasks
+      .filter((t) => t.scheduledDate === '2026-12-09')
+      .reduce((acc, t) => acc + t.estimatedMinutes, 0);
+    expect(wedMinutes).toBeLessThanOrEqual(60);
+  });
+
+  it('never marks REFERENCE_2025 Biology milestones as CONFIRMED_2027', () => {
+    const baseTasks = buildBaseItineraryTasks();
+    const ref2025MilestoneIds = new Set([
+      'milestone:cumulative-bio',
+      'milestone:official-exam:SRC-BIO-05',
+      'milestone:official-exam:SRC-BIO-06',
+      'milestone:timed-mock-bio',
+      'milestone:light-review-bio',
+    ]);
+    const refBioMilestones = baseTasks.filter((t) => ref2025MilestoneIds.has(t.id));
+    expect(refBioMilestones).toHaveLength(5);
+    expect(refBioMilestones.every((m) => m.verificationStatus === 'REFERENCE_2025')).toBe(true);
+  });
+
+  it('never exceeds 6h/week in any week and never assigns more hours to a phase than its real period capacity', () => {
+    const snapshot = buildPlannerSnapshot({
+      plannerState: DEFAULT_PLANNER_STATE,
+      openErrors: [],
+      cardStates: [],
+      today: '2026-12-08',
+    });
+
+    expect(snapshot.overloadedPhases).toEqual([]);
+    expect(snapshot.overloadedWeeks).toEqual([]);
+    for (let i = 0; i < snapshot.phases.length; i++) {
+      const phase = snapshot.phases[i];
+      expect(phase.assignedMinutes ?? 0).toBeLessThanOrEqual(phase.availableMinutes ?? 0);
+      expect(phase.targetEndDate <= '2027-05-31').toBe(true);
+      if (i > 0) {
+        expect(snapshot.phases[i - 1].targetEndDate < phase.startDate).toBe(true);
+      }
+    }
+    expect(snapshot.phases[4].targetEndDate).toBe('2027-05-31');
+
+    // Cada tasca pertany a una única fase
+    const taskIds = snapshot.tasks.map((t) => t.id);
+    expect(new Set(taskIds).size).toBe(taskIds.length);
+  });
+});

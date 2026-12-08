@@ -15,8 +15,70 @@ import { deleteDb } from '../../storage/db';
 import { formatLocalDate, LocalDateString } from '../../domain/srs/Scheduler';
 import { buildRuleStatusMap } from '../../domain/srs/eligibility';
 import { CURRICULAR_BLOCKS } from '../../data/curriculum';
-import { INITIAL_FLASHCARDS } from '../../data/mockData';
 import type { Flashcard } from '../../types';
+
+// Dades de mostra exclusives per als tests automatitzats (sense targetes DEMO a l'aplicació)
+const confirmedChemRule =
+  CURRICULAR_BLOCKS.flatMap((b) => b.rules).find(
+    (r) => r.verification_status === 'CONFIRMED_2027'
+  )?.rule_id ?? 'QUI-B1-RPECV-GEO';
+
+const INITIAL_FLASHCARDS: Flashcard[] = [
+  {
+    card_id: 'CARD-QUI-001',
+    rule_ids: [confirmedChemRule],
+    subject: 'QUIMICA',
+    topic: 'Test Química 1',
+    front: 'Pregunta Química 1',
+    back: 'Resposta Química 1',
+    level: 'nova',
+  },
+  {
+    card_id: 'CARD-QUI-002',
+    rule_ids: [confirmedChemRule],
+    subject: 'QUIMICA',
+    topic: 'Test Química 2',
+    front: 'Pregunta Química 2',
+    back: 'Resposta Química 2',
+    level: 'nova',
+  },
+  {
+    card_id: 'CARD-QUI-003',
+    rule_ids: [confirmedChemRule],
+    subject: 'QUIMICA',
+    topic: 'Test Química 3',
+    front: 'Pregunta Química 3',
+    back: 'Resposta Química 3',
+    level: 'nova',
+  },
+  {
+    card_id: 'CARD-QUI-004',
+    rule_ids: [confirmedChemRule],
+    subject: 'QUIMICA',
+    topic: 'Test Química 4',
+    front: 'Pregunta Química 4',
+    back: 'Resposta Química 4',
+    level: 'nova',
+  },
+  {
+    card_id: 'CARD-BIO-001',
+    rule_ids: ['BIO-B1-DETALLE'],
+    subject: 'BIOLOGIA',
+    topic: 'Test Biologia 1',
+    front: 'Pregunta Biologia 1',
+    back: 'Resposta Biologia 1',
+    level: 'nova',
+  },
+  {
+    card_id: 'CARD-BIO-002',
+    rule_ids: ['BIO-B1-DETALLE'],
+    subject: 'BIOLOGIA',
+    topic: 'Test Biologia 2',
+    front: 'Pregunta Biologia 2',
+    back: 'Resposta Biologia 2',
+    level: 'nova',
+  },
+];
 
 describe('buildOptimisticCardState (Pas 2B-4)', () => {
   let repo: LocalProgressRepository;

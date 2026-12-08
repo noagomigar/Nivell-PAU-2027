@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import type { ProgressRepository } from '../storage/ProgressRepository';
 import { recordSessionCompleted } from '../storage/eventFactory';
-import { PlaceholderNotice } from '../components/PlaceholderNotice';
 import {
   Zap,
   CheckCircle2,
@@ -73,12 +72,6 @@ export const EstudiRapidScreen: React.FC<EstudiRapidScreenProps> = ({ repo, repo
               Començar
             </button>
           </section>
-
-          <PlaceholderNotice
-            phase="Pendent Fase F5"
-            title="Compositor automàtic de sessions (TEC-13)"
-            description="El compositor dinàmic calcularà el paquet òptim de targetes i exercicis segons el teu historial d'errors recents."
-          />
         </>
       ) : (
         /* Sessió en curs (Demostració interactiva amb exercici i rúbrica oficial) */

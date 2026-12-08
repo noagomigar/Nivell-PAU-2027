@@ -16,6 +16,7 @@ export interface UsePlannerResult {
   plannerState: PlannerState;
   loading: boolean;
   updateAvailability: (availability: WeeklyAvailability) => Promise<void>;
+  toggleUnavailableDate: (dateStr: string) => Promise<void>;
   setTaskStatus: (taskId: string, status: StudyTaskStatus) => Promise<void>;
   setSubtopicManualStatus: (subtopicId: string, status: SubtopicMasteryStatus | null) => Promise<void>;
   toggleExerciseCompleted: (exerciseId: string) => Promise<void>;
@@ -24,7 +25,13 @@ export interface UsePlannerResult {
 }
 
 function mergePlannerState(raw?: Partial<PlannerState>): PlannerState {
-  if (!raw) return { ...DEFAULT_PLANNER_STATE, availability: { ...DEFAULT_PLANNER_STATE.availability } };
+  if (!raw) {
+    return {
+      ...DEFAULT_PLANNER_STATE,
+      availability: { ...DEFAULT_PLANNER_STATE.availability },
+      unavailableDates: [],
+    };
+  }
   return {
     startDate: raw.startDate ?? DEFAULT_PLANNER_STATE.startDate,
     examDate: raw.examDate ?? DEFAULT_PLANNER_STATE.examDate,
@@ -32,6 +39,7 @@ function mergePlannerState(raw?: Partial<PlannerState>): PlannerState {
       ...DEFAULT_PLANNER_STATE.availability,
       ...(raw.availability ?? {}),
     },
+    unavailableDates: Array.isArray(raw.unavailableDates) ? [...raw.unavailableDates] : [],
     taskStatuses: { ...(raw.taskStatuses ?? {}) },
     manualSubtopicStatuses: { ...(raw.manualSubtopicStatuses ?? {}) },
     completedExerciseIds: { ...(raw.completedExerciseIds ?? {}) },
@@ -94,6 +102,24 @@ export function usePlanner(repo: ProgressRepository | null, repoReady: boolean):
         ...prev,
         availability: { ...availability },
       }));
+    },
+    [persistPlanner]
+  );
+
+  const toggleUnavailableDate = useCallback(
+    async (dateStr: string) => {
+      await persistPlanner((prev) => {
+        const set = new Set(prev.unavailableDates ?? []);
+        if (set.has(dateStr)) {
+          set.delete(dateStr);
+        } else {
+          set.add(dateStr);
+        }
+        return {
+          ...prev,
+          unavailableDates: Array.from(set).sort(),
+        };
+      });
     },
     [persistPlanner]
   );
@@ -179,6 +205,7 @@ export function usePlanner(repo: ProgressRepository | null, repoReady: boolean):
     plannerState,
     loading,
     updateAvailability,
+    toggleUnavailableDate,
     setTaskStatus,
     setSubtopicManualStatus,
     toggleExerciseCompleted,

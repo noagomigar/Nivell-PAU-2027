@@ -12,9 +12,7 @@ import {
   getSubtopicById,
   SYLLABUS_FLASHCARDS,
 } from '../data/syllabus';
-import { INITIAL_FLASHCARDS } from '../data/mockData';
 import { StatusBadge } from '../components/StatusBadge';
-import { PlaceholderNotice } from '../components/PlaceholderNotice';
 import {
   Search,
   ChevronDown,
@@ -146,7 +144,7 @@ export const TemariScreen: React.FC<TemariScreenProps> = ({
 
   // ─── Vista de detall del Subtema ─────────────────────────────────────────
   if (selectedSubtopic) {
-    const allAvailableCards = [...SYLLABUS_FLASHCARDS, ...INITIAL_FLASHCARDS];
+    const allAvailableCards = SYLLABUS_FLASHCARDS;
     const linkedCards = allAvailableCards.filter(
       (c) =>
         selectedSubtopic.flashcard_ids.includes(c.card_id) ||
@@ -188,7 +186,7 @@ export const TemariScreen: React.FC<TemariScreenProps> = ({
         <section className="editorial-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <span className="placeholder-tag">{selectedSubtopic.code}</span>
+              <span className="badge badge-nuance">{selectedSubtopic.code}</span>
               <span className="mono text-xs" style={{ color: 'var(--text-tertiary)' }}>
                 {selectedSubtopic.subtopic_id}
               </span>
@@ -607,7 +605,7 @@ export const TemariScreen: React.FC<TemariScreenProps> = ({
           </section>
         )}
 
-        {/* Targetes vinculades (reals i DEMO) i relacions */}
+        {/* Targetes vinculades i relacions */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
           <section className="editorial-card" style={{ padding: '1rem' }}>
             <h2 style={{ fontSize: '0.95rem', marginTop: 0, marginBottom: '0.5rem' }}>
@@ -632,11 +630,7 @@ export const TemariScreen: React.FC<TemariScreenProps> = ({
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span className="mono text-xs" style={{ color: 'var(--text-tertiary)' }}>{card.card_id}</span>
-                        {card.isDemo ? (
-                          <span className="placeholder-tag">DEMO</span>
-                        ) : (
-                          <span className="badge badge-ref2025" style={{ fontSize: '0.65rem' }}>Temari</span>
-                        )}
+                        <span className="badge badge-ref2025" style={{ fontSize: '0.65rem' }}>Temari</span>
                       </div>
                       <div style={{ fontWeight: 600 }}>{card.front}</div>
                       {showBack && (
@@ -870,15 +864,16 @@ export const TemariScreen: React.FC<TemariScreenProps> = ({
       {/* Matemàtiques: matèria de suport (SUB-03) */}
       {selectedSubject === 'MATEMATIQUES' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <PlaceholderNotice
-            phase="Matèria de suport · SUB-02 / SUB-03"
-            title="Matemàtiques és una matèria de suport"
-            description="Segons PRODUCT_SPEC.md, Matemàtiques dóna suport instrumental a Química i Biologia, però no es constitueix com a tercera matèria PAU completa sense fonts oficials registrades."
-          />
+          <div className="editorial-card" style={{ borderLeft: '4px solid var(--math-primary)', padding: '0.9rem 1.1rem' }}>
+            <strong style={{ fontSize: '0.9rem' }}>Matemàtiques és una matèria de suport (SUB-02 / SUB-03)</strong>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>
+              Dóna suport instrumental a Química i Biologia, sense constituir una tercera matèria PAU completa sense fonts oficials registrades.
+            </p>
+          </div>
           {mathBlocks.map((block) => (
             <div key={block.block_id} className="editorial-card" style={{ padding: '1rem 1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                <span className="placeholder-tag">{block.code}</span>
+                <span className="badge badge-nuance">{block.code}</span>
                 <span className="mono text-xs" style={{ color: 'var(--text-tertiary)' }}>{block.block_id}</span>
               </div>
               <h3 style={{ fontSize: '1.05rem', margin: '0 0 0.35rem 0' }}>{block.title}</h3>
@@ -890,11 +885,12 @@ export const TemariScreen: React.FC<TemariScreenProps> = ({
         /* Blocs -> Temes -> Subtemes */
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {selectedSubject === 'BIOLOGIA' && (
-            <PlaceholderNotice
-              phase="Abast oficial Biologia · SRC-BIO-07 vs. SRC-BIO-01"
-              title="Set blocs oficials confirmats · Detall 2025 orientatiu i no exhaustiu"
-              description="La fitxa oficial vigent (SRC-BIO-07) confirma els 7 blocs i els procediments transversals. Les orientacions detallades enllaçades corresponen a PAU 2025 (SRC-BIO-01, REFERENCE_2025) i declaren expressament que el seu desglossament no és exhaustiu respecte al currículum del Decret 171/2022."
-            />
+            <div className="editorial-card" style={{ borderLeft: '4px solid var(--bio-primary)', padding: '0.9rem 1.1rem' }}>
+              <strong style={{ fontSize: '0.9rem' }}>Abast oficial Biologia · Set blocs confirmats (SRC-BIO-07) · Detall 2025 orientatiu (SRC-BIO-01)</strong>
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>
+                La fitxa oficial vigent (SRC-BIO-07) confirma els 7 blocs i els procediments transversals. Les orientacions detallades corresponen a PAU 2025 (REFERENCE_2025) i no són exhaustives respecte al currículum del Decret 171/2022.
+              </p>
+            </div>
           )}
 
           {selectedSubject === 'QUIMICA' && (
@@ -944,7 +940,7 @@ export const TemariScreen: React.FC<TemariScreenProps> = ({
                 >
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
-                      <span className="placeholder-tag">{block.code}</span>
+                      <span className="badge badge-nuance">{block.code}</span>
                       <span className="mono text-xs" style={{ color: 'var(--text-tertiary)' }}>{block.block_id}</span>
                       <StatusBadge status={block.verification_status} />
                     </div>

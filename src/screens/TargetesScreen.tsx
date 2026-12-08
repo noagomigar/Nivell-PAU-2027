@@ -8,7 +8,6 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { SubjectId, Flashcard } from '../types';
-import { INITIAL_FLASHCARDS } from '../data/mockData';
 import { SYLLABUS_FLASHCARDS } from '../data/syllabus';
 import { CURRICULAR_BLOCKS } from '../data/curriculum';
 import type { ProgressRepository } from '../storage/ProgressRepository';
@@ -31,7 +30,6 @@ import {
   FlashcardFocusRequest,
 } from '../components/FlashcardViewer';
 import { SubjectBadge } from '../components/SubjectBadge';
-import { PlaceholderNotice } from '../components/PlaceholderNotice';
 import {
   Layers,
   RotateCcw,
@@ -263,10 +261,7 @@ export const TargetesScreen: React.FC<TargetesScreenProps> = ({ repo, repoReady 
     [repo]
   );
 
-  const allCards = useMemo(
-    () => [...SYLLABUS_FLASHCARDS, ...INITIAL_FLASHCARDS],
-    []
-  );
+  const allCards = useMemo(() => SYLLABUS_FLASHCARDS, []);
 
   const recommendations = useMemo(
     () =>
@@ -312,12 +307,11 @@ export const TargetesScreen: React.FC<TargetesScreenProps> = ({ repo, repoReady 
           <span className="text-xs mono" style={{ color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Sistema de Repetició Espaciada · SRS-01
           </span>
-          <span className="placeholder-tag">Temari + DEMO</span>
         </div>
         <h1 style={{ marginTop: '0.2rem', marginBottom: '0.35rem' }}>Targetes d'Estudi</h1>
         <p>
           Consolida la memòria a llarg termini mitjançant recuperació activa. Cada targeta està enllaçada directament a una regla canònica del temari oficial.{' '}
-          <em>({SYLLABUS_FLASHCARDS.length} targetes reals del temari + {INITIAL_FLASHCARDS.length} de demostració. Les valoracions es guarden a IndexedDB.)</em>
+          <em>({SYLLABUS_FLASHCARDS.length} targetes del temari. Les valoracions es guarden a IndexedDB.)</em>
         </p>
       </section>
 
@@ -548,12 +542,6 @@ export const TargetesScreen: React.FC<TargetesScreenProps> = ({ repo, repoReady 
               focusRequest={focusRequest}
             />
           ) : null /* repositori no llest encara */}
-
-          <PlaceholderNotice
-            phase="SRS actiu"
-            title="Recomanacions SM-2 orientatives"
-            description={`Les recomanacions es calculen sobre el catàleg complet (${SYLLABUS_FLASHCARDS.length + INITIAL_FLASHCARDS.length} targetes) a partir dels repasos persistits a IndexedDB (SM-2). No hi ha cua obligatòria ni límit diari: pots accedir a qualsevol targeta lliurement des d'Explorar.`}
-          />
         </>
       ) : (
         /* Catàleg de targetes */
@@ -584,23 +572,19 @@ export const TargetesScreen: React.FC<TargetesScreenProps> = ({ repo, repoReady 
                     <span className="mono text-xs" style={{ color: 'var(--text-tertiary)' }}>
                       {card.card_id} · {card.rule_ids.join(', ')}
                     </span>
-                    {card.isDemo ? (
-                      <span className="placeholder-tag">DEMO</span>
-                    ) : (
-                      <span
-                        className={badgeClass}
-                        style={{ fontSize: '0.68rem' }}
-                        title={
-                          badgeLabel === 'CONFIRMED_2027'
-                            ? 'Contingut confirmat oficialment per a les PAU 2027.'
-                            : badgeLabel === 'SUPPORT_ONLY'
-                            ? 'Material instrumental de suport (1r de Batxillerat).'
-                            : 'Contingut derivat de les orientacions 2025 (REFERENCE_2025). No exhaustiu respecte al currículum vigent.'
-                        }
-                      >
-                        {badgeLabel}
-                      </span>
-                    )}
+                    <span
+                      className={badgeClass}
+                      style={{ fontSize: '0.68rem' }}
+                      title={
+                        badgeLabel === 'CONFIRMED_2027'
+                          ? 'Contingut confirmat oficialment per a les PAU 2027.'
+                          : badgeLabel === 'SUPPORT_ONLY'
+                          ? 'Material instrumental de suport (1r de Batxillerat).'
+                          : 'Contingut derivat de les orientacions 2025 (REFERENCE_2025). No exhaustiu respecte al currículum vigent.'
+                      }
+                    >
+                      {badgeLabel}
+                    </span>
                   </div>
                   <span style={{
                     fontSize: '0.72rem', fontWeight: 600,

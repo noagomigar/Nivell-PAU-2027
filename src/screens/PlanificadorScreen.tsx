@@ -71,6 +71,7 @@ export const PlanificadorScreen: React.FC<PlanificadorScreenProps> = ({ planner,
     snapshot,
     plannerState,
     updateAvailability,
+    toggleUnavailableDate,
     setTaskStatus,
     setSubtopicManualStatus,
     resetPlanner,
@@ -79,6 +80,7 @@ export const PlanificadorScreen: React.FC<PlanificadorScreenProps> = ({ planner,
   const [activeTab, setActiveTab] = useState<PlannerTab>('calendari');
   const [showAvailabilityEditor, setShowAvailabilityEditor] = useState(false);
   const [draftAvail, setDraftAvail] = useState<WeeklyAvailability>(plannerState.availability);
+  const [newUnavailableDate, setNewUnavailableDate] = useState('');
   const [checklistSubject, setChecklistSubject] = useState<'ALL' | 'QUIMICA' | 'BIOLOGIA'>('ALL');
   const [checklistFilter, setChecklistFilter] = useState<'ALL' | SubtopicMasteryStatus>('ALL');
   const [expandedBlocks, setExpandedBlocks] = useState<Record<string, boolean>>({});
@@ -116,15 +118,12 @@ export const PlanificadorScreen: React.FC<PlanificadorScreenProps> = ({ planner,
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {/* Capçalera */}
-      <section style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
+      <section style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
-          <span className="text-xs mono" style={{ color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Preparador personal · PAU Catalunya juny 2027
+          <span className="text-xs" style={{ color: 'var(--text-tertiary)', fontWeight: 500 }}>
+            PAU Catalunya · Juny 2027
           </span>
-          <h1 style={{ marginTop: '0.2rem', marginBottom: '0.3rem' }}>Planificador i seguiment</h1>
-          <p style={{ margin: 0 }}>
-            Itinerari adaptatiu per fases amb seqüència estricta de prerequisits, fites PAU i checklist complet.
-          </p>
+          <h1 style={{ marginTop: '0.15rem', marginBottom: 0 }}>Calendari</h1>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <button
@@ -151,11 +150,11 @@ export const PlanificadorScreen: React.FC<PlanificadorScreenProps> = ({ planner,
           <button
             type="button"
             onClick={() => {
-              if (window.confirm('Vols reiniciar el progrés del planificador (disponibilitat i tasques)?')) {
+              if (window.confirm('Vols reiniciar el progrés del calendari (disponibilitat i tasques)?')) {
                 void resetPlanner();
               }
             }}
-            title="Reiniciar planificador"
+            title="Reiniciar calendari"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -193,7 +192,7 @@ export const PlanificadorScreen: React.FC<PlanificadorScreenProps> = ({ planner,
               {paceStyle.label}
             </span>
             <span className="text-xs mono" style={{ color: 'var(--text-tertiary)' }}>
-              Finalització prevista: {snapshot.projectedFinishDate} · Objectiu: 2027-06-09
+              Temari i simulacres: {snapshot.projectedContentFinishDate} (límit 2027-05-31) · Examen: 2027-06-09
             </span>
           </div>
           <p style={{ margin: 0, fontSize: '0.875rem', color: paceStyle.color, fontWeight: 500 }}>
@@ -286,6 +285,63 @@ export const PlanificadorScreen: React.FC<PlanificadorScreenProps> = ({ planner,
                 Desar i recalcular calendari
               </button>
             </div>
+          </div>
+
+          <div style={{ marginTop: '0.9rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-subtle)' }}>
+            <div style={{ fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+              Dies concrets no disponibles (festius, exàmens o imprevistos)
+            </div>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <input
+                type="date"
+                aria-label="Data no disponible"
+                value={newUnavailableDate}
+                onChange={(e) => setNewUnavailableDate(e.target.value)}
+                style={{
+                  padding: '0.35rem 0.5rem',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--border-medium)',
+                  backgroundColor: 'var(--bg-surface)',
+                  fontSize: '0.8rem',
+                }}
+              />
+              <button
+                type="button"
+                disabled={!newUnavailableDate}
+                onClick={() => {
+                  if (newUnavailableDate && !(plannerState.unavailableDates ?? []).includes(newUnavailableDate)) {
+                    void toggleUnavailableDate(newUnavailableDate);
+                    setNewUnavailableDate('');
+                  }
+                }}
+                style={{
+                  padding: '0.35rem 0.7rem',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--border-medium)',
+                  backgroundColor: 'var(--bg-surface)',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                }}
+              >
+                Marcar dia no disponible
+              </button>
+            </div>
+            {(plannerState.unavailableDates ?? []).length > 0 && (
+              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                {(plannerState.unavailableDates ?? []).map((dt) => (
+                  <button
+                    key={dt}
+                    type="button"
+                    onClick={() => void toggleUnavailableDate(dt)}
+                    className="badge"
+                    style={{ backgroundColor: '#fee2e2', color: '#991b1b', cursor: 'pointer' }}
+                    title="Clica per tornar a habilitar aquest dia"
+                  >
+                    {dt} ✕
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -387,11 +443,27 @@ export const PlanificadorScreen: React.FC<PlanificadorScreenProps> = ({ planner,
               const totalDayMin = tasks.reduce((a, t) => a + t.estimatedMinutes, 0);
               return (
                 <section key={dateStr} style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <h2 style={{ fontSize: '1rem', margin: 0 }}>{formatDateHeading(dateStr, snapshot.today)}</h2>
-                    <span className="text-xs mono" style={{ color: 'var(--text-tertiary)' }}>
-                      {totalDayMin} min planificats
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                      <span className="text-xs mono" style={{ color: 'var(--text-tertiary)' }}>
+                        {totalDayMin} min planificats
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void toggleUnavailableDate(dateStr)}
+                        style={{
+                          fontSize: '0.75rem',
+                          color: 'var(--text-secondary)',
+                          border: '1px solid var(--border-subtle)',
+                          borderRadius: 'var(--radius-sm)',
+                          padding: '0.15rem 0.45rem',
+                          backgroundColor: 'var(--bg-surface)',
+                        }}
+                      >
+                        Dia no disponible
+                      </button>
+                    </div>
                   </div>
 
                   {tasks.map((task) => (
@@ -527,7 +599,7 @@ export const PlanificadorScreen: React.FC<PlanificadorScreenProps> = ({ planner,
               return (
                 <div key={phase.id} className="editorial-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                   <span className="text-xs mono" style={{ color: 'var(--text-tertiary)' }}>
-                    {phase.startDate} → {phase.targetEndDate}
+                    {phase.startDate} → {phase.targetEndDate} · {((phase.assignedMinutes ?? 0) / 60).toFixed(1)} h / {((phase.availableMinutes ?? 0) / 60).toFixed(1)} h disp.
                   </span>
                   <h3 style={{ fontSize: '0.95rem', margin: 0 }}>{phase.title}</h3>
                   <p style={{ fontSize: '0.8rem', margin: 0, color: 'var(--text-secondary)' }}>{phase.description}</p>

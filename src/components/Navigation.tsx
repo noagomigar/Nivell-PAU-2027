@@ -1,6 +1,5 @@
 import React from 'react';
 import { ScreenId } from '../types';
-import { STUDY_SUMMARY } from '../data/mockData';
 import { Home, Calendar, BookOpen, Zap, Layers, BarChart3, LucideIcon } from 'lucide-react';
 
 interface NavigationProps {
@@ -18,10 +17,10 @@ interface NavItemDef {
 export const Navigation: React.FC<NavigationProps> = ({ currentScreen, onNavigate }) => {
   const items: NavItemDef[] = [
     { id: 'inici', label: 'Inici', icon: Home },
-    { id: 'planificador', label: 'Pla PAU', icon: Calendar },
+    { id: 'planificador', label: 'Calendari', icon: Calendar },
     { id: 'temari', label: 'Temari', icon: BookOpen },
     { id: 'estudi-rapid', label: 'Estudi ràpid', icon: Zap },
-    { id: 'targetes', label: 'Targetes', icon: Layers, badgeCount: STUDY_SUMMARY.cardsDueToday },
+    { id: 'targetes', label: 'Targetes', icon: Layers },
     { id: 'progres', label: 'Progrés', icon: BarChart3 }
   ];
 

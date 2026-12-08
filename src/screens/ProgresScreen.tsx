@@ -17,7 +17,6 @@ import {
   recordErrorResolved,
 } from '../storage/eventFactory';
 import { SubjectBadge } from '../components/SubjectBadge';
-import { PlaceholderNotice } from '../components/PlaceholderNotice';
 import {
   AlertTriangle,
   Download,
@@ -271,33 +270,6 @@ export const ProgresScreen: React.FC<ProgresScreenProps> = ({ repo, repoReady })
           </>
         )}
       </div>
-
-      {/* Resum visual de cobertura — DEMO (pendent Fase F4) */}
-      <section>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.65rem' }}>
-          <span className="placeholder-tag">EXEMPLE DEMO</span>
-          <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            Exemple visual de seguiment curricular · pendent Fase F4
-          </span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
-          {[
-            { label: 'Química', pct: 45, color: 'var(--chem-primary)' },
-            { label: 'Biologia', pct: 32, color: 'var(--bio-primary)' },
-            { label: 'Matemàtiques', pct: 10, color: 'var(--math-primary)' },
-          ].map(({ label, pct, color }) => (
-            <div key={label} className="editorial-card" style={{ padding: '0.85rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{label}</span>
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{pct}% (mostra)</span>
-              </div>
-              <div style={{ height: '6px', borderRadius: '3px', backgroundColor: 'var(--border-subtle)', overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: `${pct}%`, backgroundColor: color, borderRadius: '3px', transition: 'width 0.5s ease' }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* Registre d'errors */}
       <section>
@@ -643,17 +615,6 @@ export const ProgresScreen: React.FC<ProgresScreenProps> = ({ repo, repoReady })
         )}
       </section>
 
-      <PlaceholderNotice
-        phase="Pendent Fase F4"
-        title="Projeccions de progrés curricular"
-        description="El càlcul real de cobertura per tema es calcularà a partir dels events registrats a IndexedDB quan s'implementi la Fase F4."
-      />
-
-      <PlaceholderNotice
-        phase="Pendent Fase F7"
-        title="Sincronització mòbil-ordinador (DAT-04 / DAT-05)"
-        description="La sincronització remota s'incorporarà en la fase F7 com a mecanisme multi-dispositiu."
-      />
     </div>
   );
 };

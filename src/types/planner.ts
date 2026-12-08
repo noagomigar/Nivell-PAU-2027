@@ -17,7 +17,8 @@ export type StudyTaskKind =
   | 'cumulative_eval'
   | 'official_exam'
   | 'timed_mock'
-  | 'error_analysis';
+  | 'error_analysis'
+  | 'light_review';
 
 export type PhaseId = 'phase-1' | 'phase-2' | 'phase-3' | 'phase-4' | 'phase-5';
 
@@ -29,6 +30,8 @@ export interface PlannerPhase {
   startDate: string; // YYYY-MM-DD
   targetEndDate: string; // YYYY-MM-DD
   description: string;
+  assignedMinutes?: number;
+  availableMinutes?: number;
 }
 
 /** Minuts disponibles per dia de la setmana (0=diumenge, 1=dilluns ... 6=dissabte). */
@@ -77,6 +80,7 @@ export interface PlannerState {
   startDate: string; // YYYY-MM-DD
   examDate: string;  // YYYY-MM-DD (juny 2027)
   availability: WeeklyAvailability;
+  unavailableDates: string[]; // YYYY-MM-DD
   taskStatuses: Record<string, TaskStatusRecord>;
   manualSubtopicStatuses: Record<string, SubtopicMasteryStatus>;
   completedExerciseIds: Record<string, boolean>;
@@ -86,6 +90,7 @@ export const DEFAULT_PLANNER_STATE: PlannerState = {
   startDate: '2026-12-08',
   examDate: '2027-06-09',
   availability: { ...DEFAULT_WEEKLY_AVAILABILITY },
+  unavailableDates: [],
   taskStatuses: {},
   manualSubtopicStatuses: {},
   completedExerciseIds: {},
@@ -115,6 +120,12 @@ export interface PlannerSnapshot {
   weeklyCompletedMinutes: number;
   totalMinutesPlanned: number;
   totalMinutesCompleted: number;
+  availableMinutesUntilDeadline: number;
+  remainingContentMinutes: number;
+  deficitMinutes: number;
+  projectedContentFinishDate: string;
+  overloadedPhases: PhaseId[];
+  overloadedWeeks: string[];
   paceStatus: PaceStatus;
   paceMessage: string;
   projectedFinishDate: string;

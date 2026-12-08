@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { ScreenId, SubjectId } from '../types';
-import { STUDY_SUMMARY } from '../data/mockData';
 import type { ProgressRepository } from '../storage/ProgressRepository';
 import { DEFAULT_SETTINGS, AppSettings, SessionCompletedPayload } from '../types/persistence';
 import { UsePlannerResult } from '../hooks/usePlanner';
@@ -9,7 +8,6 @@ import { StatusBadge } from '../components/StatusBadge';
 import {
   AlertTriangle,
   Calendar,
-  CheckCircle2,
   ArrowRight,
   BookOpen,
   Clock,
@@ -72,38 +70,17 @@ export const IniciScreen: React.FC<IniciScreenProps> = ({ onNavigate, repo, repo
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      {/* Capçalera Editorial d'Inici */}
-      <section>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <div>
-            <span className="text-xs mono" style={{ color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Pla de preparació PAU {settings.examYear} · Convocatòria Catalana
-            </span>
-            <h1 style={{ marginTop: '0.2rem', marginBottom: '0.35rem' }}>Què toca avui?</h1>
-            <p>
-              Centra't en sessions breus d'estudi actiu i resolució en paper per a consolidar el temari oficial.
-            </p>
-          </div>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              backgroundColor: 'var(--bg-secondary)',
-              padding: '0.35rem 0.75rem',
-              borderRadius: 'var(--radius-full)',
-              border: '1px solid var(--border-medium)',
-              fontSize: '0.8rem',
-              fontWeight: 600,
-              color: 'var(--text-primary)'
-            }}
-          >
-            <CheckCircle2 size={15} color="var(--chem-primary)" />
-            <span>
-              {reviewedCardsCount} targetes repassades · {openErrorsCount} errors oberts
-            </span>
-          </div>
+      {/* Capçalera */}
+      <section style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div>
+          <span className="text-xs" style={{ color: 'var(--text-tertiary)', fontWeight: 500 }}>
+            Convocatòria PAU {settings.examYear} · Catalunya
+          </span>
+          <h1 style={{ marginTop: '0.15rem', marginBottom: '0.2rem' }}>Què toca avui?</h1>
         </div>
+        <span className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>
+          {reviewedCardsCount} targetes repassades · {openErrorsCount} errors oberts
+        </span>
       </section>
 
       {/* Targeta Principal: Tasques d'avui i ritme PAU 2027 */}
@@ -122,7 +99,7 @@ export const IniciScreen: React.FC<IniciScreenProps> = ({ onNavigate, repo, repo
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <span className="badge badge-chem">Ritme juny 2027</span>
                 <span className="text-xs mono" style={{ color: 'var(--text-tertiary)' }}>
-                  Previst: {planner.snapshot.projectedFinishDate}
+                  Temari i simulacres: {planner.snapshot.projectedContentFinishDate} (límit 2027-05-31)
                 </span>
               </div>
               <button
@@ -130,7 +107,7 @@ export const IniciScreen: React.FC<IniciScreenProps> = ({ onNavigate, repo, repo
                 onClick={() => onNavigate('planificador')}
                 style={{ color: 'var(--chem-primary)', fontWeight: 600, fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
               >
-                Obrir planificador complet <ArrowRight size={14} />
+                Obrir calendari complet <ArrowRight size={14} />
               </button>
             </div>
 
@@ -371,64 +348,44 @@ export const IniciScreen: React.FC<IniciScreenProps> = ({ onNavigate, repo, repo
           )}
         </>
       ) : (
-        <section
-          className="editorial-card"
-          style={{
-            borderLeft: '4px solid var(--chem-primary)',
-            position: 'relative',
-            overflow: 'hidden'
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.65rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <span className="placeholder-tag">DEMO</span>
-              <span className="badge badge-chem">Sessió recomanada (proposta teòrica)</span>
-              <span className="text-xs mono" style={{ color: 'var(--text-tertiary)' }}>10 minuts</span>
-            </div>
-            <Zap size={18} style={{ color: 'var(--chem-primary)' }} />
-          </div>
-
-          <h2 style={{ fontSize: '1.25rem', marginBottom: '0.35rem' }}>
-            Repàs actiu de Química i consolidació RPECV
+        <section className="editorial-card">
+          <h2 style={{ fontSize: '1.15rem', marginBottom: '0.35rem' }}>
+            Preparant el teu calendari d'estudi
           </h2>
-          <p style={{ marginBottom: '1.25rem', fontSize: '0.9rem' }}>
-            Mostra de composició de sessió (MIC-02). Catàleg de prova amb {STUDY_SUMMARY.cardsDueToday} targetes disponibles i 1 tema amb error d'exemple.
+          <p style={{ marginBottom: '0.85rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+            Carregant les dades d'IndexedDB per mostrar les tasques d'avui i el progrés real.
           </p>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
             <button
               onClick={() => onNavigate('estudi-rapid')}
               style={{
                 backgroundColor: 'var(--chem-primary)',
                 color: 'var(--text-inverse)',
-                padding: '0.65rem 1.25rem',
+                padding: '0.55rem 1.1rem',
                 borderRadius: 'var(--radius-md)',
                 fontWeight: 600,
-                fontSize: '0.9rem',
+                fontSize: '0.85rem',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.5rem',
-                boxShadow: 'var(--shadow-subtle)',
-                transition: 'background-color var(--transition-fast)'
+                gap: '0.45rem',
               }}
             >
-              Començar sessió ara
-              <ArrowRight size={16} />
+              <Zap size={15} />
+              Estudi ràpid (SRS)
             </button>
-
             <button
               onClick={() => onNavigate('targetes')}
               style={{
                 backgroundColor: 'var(--bg-secondary)',
                 color: 'var(--text-primary)',
-                padding: '0.65rem 1rem',
+                padding: '0.55rem 1rem',
                 borderRadius: 'var(--radius-md)',
                 fontWeight: 500,
-                fontSize: '0.875rem',
-                border: '1px solid var(--border-subtle)'
+                fontSize: '0.85rem',
+                border: '1px solid var(--border-subtle)',
               }}
             >
-              Veure cua de targetes ({STUDY_SUMMARY.cardsDueToday})
+              Targetes atòmiques
             </button>
           </div>
         </section>
@@ -446,86 +403,61 @@ export const IniciScreen: React.FC<IniciScreenProps> = ({ onNavigate, repo, repo
           </button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.75rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
           {/* Química */}
           <div
             className="editorial-card"
             onClick={() => onNavigate('temari', 'QUIMICA')}
-            style={{ cursor: 'pointer', borderTop: '3px solid var(--chem-primary)' }}
+            style={{ cursor: 'pointer', borderLeft: '3px solid var(--chem-primary)' }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
               <SubjectBadge subject="QUIMICA" />
-              <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Prioritària</span>
-            </div>
-            <h3 style={{ fontSize: '1.05rem', marginBottom: '0.25rem' }}>Química</h3>
-            <p style={{ fontSize: '0.825rem', marginBottom: '0.75rem' }}>
-              4 blocs temàtics + Formulació inorgànica i orgànica (SRC-QUI-03).
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="text-xs mono" style={{ color: 'var(--text-tertiary)' }}>22 regles canòniques</span>
               <BookOpen size={15} style={{ color: 'var(--chem-primary)' }} />
             </div>
+            <h3 style={{ marginBottom: '0.2rem' }}>Química</h3>
+            <p style={{ fontSize: '0.84rem', margin: 0 }}>
+              3 apartats oficials, formulació, prerequisits i pràctiques.
+            </p>
           </div>
 
           {/* Biologia */}
           <div
             className="editorial-card"
             onClick={() => onNavigate('temari', 'BIOLOGIA')}
-            style={{ cursor: 'pointer', borderTop: '3px solid var(--bio-primary)' }}
+            style={{ cursor: 'pointer', borderLeft: '3px solid var(--bio-primary)' }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
               <SubjectBadge subject="BIOLOGIA" />
-              <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Prioritària</span>
-            </div>
-            <h3 style={{ fontSize: '1.05rem', marginBottom: '0.25rem' }}>Biologia</h3>
-            <p style={{ fontSize: '0.825rem', marginBottom: '0.75rem' }}>
-              7 blocs oficials + Procediments transversals confirmats (SRC-BIO-07).
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="text-xs mono" style={{ color: 'var(--text-tertiary)' }}>7 blocs + 7 procediments</span>
               <BookOpen size={15} style={{ color: 'var(--bio-primary)' }} />
             </div>
+            <h3 style={{ marginBottom: '0.2rem' }}>Biologia</h3>
+            <p style={{ fontSize: '0.84rem', margin: 0 }}>
+              7 blocs oficials i procediments experimentals.
+            </p>
           </div>
 
           {/* Matemàtiques */}
           <div
             className="editorial-card"
             onClick={() => onNavigate('temari', 'MATEMATIQUES')}
-            style={{ cursor: 'pointer', borderTop: '3px solid var(--math-primary)' }}
+            style={{ cursor: 'pointer', borderLeft: '3px solid var(--math-primary)' }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
               <SubjectBadge subject="MATEMATIQUES" />
-              <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Suport</span>
-            </div>
-            <h3 style={{ fontSize: '1.05rem', marginBottom: '0.25rem' }}>Matemàtiques</h3>
-            <p style={{ fontSize: '0.825rem', marginBottom: '0.75rem' }}>
-              Eines de suport. Pendent d'incorporar fonts oficials PAU (SUB-03).
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge badge-pending">Pendent fonts (SUB-03)</span>
               <BookOpen size={15} style={{ color: 'var(--math-primary)' }} />
             </div>
+            <h3 style={{ marginBottom: '0.2rem' }}>Matemàtiques</h3>
+            <p style={{ fontSize: '0.84rem', margin: 0 }}>
+              Eines instrumentals de suport per a ciències.
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Recordatori editorial: Resolució en paper (PRD-06) */}
-      <section
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: '0.75rem',
-          backgroundColor: 'var(--bg-secondary)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-md)',
-          padding: '0.85rem 1rem'
-        }}
-      >
-        <FileText size={18} style={{ color: 'var(--chem-primary)', flexShrink: 0, marginTop: '2px' }} />
-        <div style={{ fontSize: '0.825rem', color: 'var(--text-secondary)' }}>
-          <strong style={{ color: 'var(--text-primary)' }}>Principi de treball (PRD-06):</strong> Els apunts extensos i el desenvolupament numèric d'exercicis es fan preferentment en paper. L'aplicació guia les sessions, presenta els criteris oficials de correcció i registra el teu progrés.
-        </div>
-      </section>
+      <p className="text-xs" style={{ color: 'var(--text-tertiary)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+        <FileText size={14} />
+        Consell: resol els càlculs i esquemes en paper i registra aquí el teu progrés.
+      </p>
     </div>
   );
 };

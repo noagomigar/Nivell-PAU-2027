@@ -1,3 +1,4 @@
+import { VerificationStatus } from '../../types';
 import { CardState, PersistedError } from '../../types/persistence';
 import {
   DEFAULT_WEEKLY_AVAILABILITY,
@@ -10,6 +11,8 @@ import {
   WeeklyAvailability,
 } from '../../types/planner';
 import {
+  CONTENT_DEADLINE,
+  FINAL_REVIEW_START,
   PLANNER_PHASES,
   buildBaseItineraryTasks,
   getAllSubtopicItems,
@@ -60,33 +63,115 @@ function normalizeAvailability(avail?: WeeklyAvailability): WeeklyAvailability {
   }
   const total = Object.values(result).reduce((acc, v) => acc + v, 0);
   if (total <= 0) {
-    // Salvaguarda perquè el planificador no quedi bloquejat sense cap minut setmanal
     result[1] = 60;
   }
   return result;
 }
 
 function buildReinforcementTasks(
-  difficulties: DifficultyRecommendation[]
+  difficulties: DifficultyRecommendation[],
+  statusBySubtopic: Map<string, VerificationStatus>
 ): Omit<StudyTask, 'scheduledDate' | 'status'>[] {
-  return difficulties.slice(0, 4).map((diff) => ({
-    id: `reinforce:${diff.subtopic_id}`,
-    subject: diff.subject,
-    block_id: diff.subtopic_id.split('-').slice(0, 2).join('-'),
-    topic_id: diff.subtopic_id,
-    subtopic_id: diff.subtopic_id,
-    phaseId: 'phase-3',
-    kind: 'reinforce',
-    title: `Reforç dirigit · ${diff.title}`,
-    concreteInstruction: `${diff.reason}. Repeteix ${diff.repeatExerciseIds.join(', ') || 'els exercicis del subtema'} i repassa ${diff.weakCardIds.length} targetes febles.`,
-    theorySectionTitles: [],
-    exerciseIds: diff.repeatExerciseIds,
-    flashcardIds: diff.weakCardIds,
-    learningObjective: `Resoldre les dificultats detectades a ${diff.title}.`,
-    estimatedMinutes: 30,
-    verificationStatus: 'CONFIRMED_2027',
-    prerequisiteSubtopics: [],
-  }));
+  return difficulties.slice(0, 4).map((diff) => {
+    const verificationStatus = statusBySubtopic.get(diff.subtopic_id) ?? 'REFERENCE_2025';
+    return {
+      id: `reinforce:${diff.subtopic_id}`,
+      subject: diff.subject,
+      block_id: diff.subtopic_id.split('-').slice(0, 2).join('-'),
+      topic_id: diff.subtopic_id,
+      subtopic_id: diff.subtopic_id,
+      phaseId: 'phase-3',
+      kind: 'reinforce',
+      title: `Reforç dirigit · ${diff.title}`,
+      concreteInstruction: `${diff.reason}. Repeteix ${diff.repeatExerciseIds.join(', ') || 'els exercicis del subtema'} i repassa ${diff.weakCardIds.length} targetes febles.`,
+      theorySectionTitles: [],
+      exerciseIds: diff.repeatExerciseIds,
+      flashcardIds: diff.weakCardIds,
+      learningObjective: `Resoldre les dificultats detectades a ${diff.title}.`,
+      estimatedMinutes: 30,
+      verificationStatus,
+      officialSourceNote:
+        verificationStatus === 'REFERENCE_2025'
+          ? 'Subtema basat en referència 2025.'
+          : undefined,
+      prerequisiteSubtopics: [],
+    };
+  });
+}
+
+function computeAvailableMinutesBetween(
+  startDate: string,
+  endDate: string,
+  availability: WeeklyAvailability,
+  unavailableSet: Set<string>
+): number {
+  if (startDate > endDate) return 0;
+  let total = 0;
+  let cur = startDate;
+  let guard = 0;
+  while (cur <= endDate && guard < 1000) {
+    if (!unavailableSet.has(cur)) {
+      const dow = parseLocalDate(cur).getDay();
+      total += availability[dow] ?? 0;
+    }
+    cur = addDaysStr(cur, 1);
+    guard++;
+  }
+  return total;
+}
+
+function scheduleTaskQueue(
+  queue: (Omit<StudyTask, 'scheduledDate' | 'status'> & { savedStatus: StudyTaskStatus })[],
+  startDate: string,
+  availability: WeeklyAvailability,
+  unavailableSet: Set<string>
+): StudyTask[] {
+  const maxDayCapacity = Math.max(...Object.values(availability));
+  let currentDate = startDate;
+  let usedOnCurrentDate = 0;
+  let safetyCounter = 0;
+  let prevPhaseId: string | null = null;
+  const scheduled: StudyTask[] = [];
+
+  for (const tpl of queue) {
+    // Evita que dues fases consecutives comparteixin el mateix dia natural
+    if (prevPhaseId !== null && prevPhaseId !== tpl.phaseId && usedOnCurrentDate > 0) {
+      currentDate = addDaysStr(currentDate, 1);
+      usedOnCurrentDate = 0;
+    }
+    prevPhaseId = tpl.phaseId;
+
+    while (safetyCounter < 730) {
+      const dow = parseLocalDate(currentDate).getDay();
+      const cap = unavailableSet.has(currentDate) ? 0 : (availability[dow] ?? 0);
+
+      if (cap <= 0) {
+        currentDate = addDaysStr(currentDate, 1);
+        usedOnCurrentDate = 0;
+        safetyCounter++;
+        continue;
+      }
+
+      const fitsNormally = usedOnCurrentDate + tpl.estimatedMinutes <= cap;
+      const fitsAsOversizeAlone = usedOnCurrentDate === 0 && tpl.estimatedMinutes > maxDayCapacity;
+
+      if (fitsNormally || fitsAsOversizeAlone) {
+        scheduled.push({
+          ...tpl,
+          scheduledDate: currentDate,
+          status: tpl.savedStatus,
+        });
+        usedOnCurrentDate += tpl.estimatedMinutes;
+        break;
+      }
+
+      currentDate = addDaysStr(currentDate, 1);
+      usedOnCurrentDate = 0;
+      safetyCounter++;
+    }
+  }
+
+  return scheduled;
 }
 
 export function buildPlannerSnapshot(params: {
@@ -98,7 +183,13 @@ export function buildPlannerSnapshot(params: {
   const today = params.today ?? toLocalDateStr(new Date());
   const { plannerState, openErrors, cardStates } = params;
   const availability = normalizeAvailability(plannerState.availability);
-  const maxDayCapacity = Math.max(...Object.values(availability));
+  const unavailableSet = new Set(plannerState.unavailableDates ?? []);
+
+  const allItems = getAllSubtopicItems();
+  const statusBySubtopic = new Map<string, VerificationStatus>();
+  for (const it of allItems) {
+    statusBySubtopic.set(it.subtopic.subtopic_id, it.subtopic.verification_status);
+  }
 
   const difficulties = detectDifficulties(openErrors, cardStates);
   const subtopicStatuses = computeSubtopicStatuses({
@@ -110,15 +201,16 @@ export function buildPlannerSnapshot(params: {
   });
 
   const baseTasks = buildBaseItineraryTasks();
-  const reinforceTasks = buildReinforcementTasks(difficulties);
+  const reinforceTasks = buildReinforcementTasks(difficulties, statusBySubtopic);
+  const allTemplates = [...reinforceTasks, ...baseTasks];
 
-  // Separem tasques completades de les pendents/posposades/no realitzades
   const completedTasks: StudyTask[] = [];
-  const pendingTemplates: (Omit<StudyTask, 'scheduledDate' | 'status'> & {
+  const pendingContentTemplates: (Omit<StudyTask, 'scheduledDate' | 'status'> & {
     savedStatus: StudyTaskStatus;
   })[] = [];
-
-  const allTemplates = [...reinforceTasks, ...baseTasks];
+  const pendingLightReviewTemplates: (Omit<StudyTask, 'scheduledDate' | 'status'> & {
+    savedStatus: StudyTaskStatus;
+  })[] = [];
 
   for (const tpl of allTemplates) {
     const rec = plannerState.taskStatuses[tpl.id];
@@ -131,14 +223,14 @@ export function buildPlannerSnapshot(params: {
         scheduledDate: doneDate,
         status: 'completed',
       });
+    } else if (tpl.kind === 'light_review') {
+      pendingLightReviewTemplates.push({ ...tpl, savedStatus });
     } else {
-      pendingTemplates.push({ ...tpl, savedStatus });
+      pendingContentTemplates.push({ ...tpl, savedStatus });
     }
   }
 
-  // Reordenem pendents prioritzant reforç i tasques posposades/no fetes,
-  // però respectant estrictament els prerequisits dins del temari.
-  const priorityScore = (t: (typeof pendingTemplates)[number]): number => {
+  const priorityScore = (t: (typeof pendingContentTemplates)[number]): number => {
     if (t.kind === 'diagnostic') return 0;
     if (t.kind === 'reinforce') return 1;
     if (t.savedStatus === 'missed' || t.savedStatus === 'postponed') return 2;
@@ -149,16 +241,13 @@ export function buildPlannerSnapshot(params: {
     return 7;
   };
 
-  // Mantenim l'ordre topològic relatiu dins de cada nivell de prioritat
-  const orderedPending: typeof pendingTemplates = [];
-  const remaining = [...pendingTemplates];
+  const orderedPending: typeof pendingContentTemplates = [];
+  const remaining = [...pendingContentTemplates];
   const scheduledSubtopics = new Set<string>(
     completedTasks.map((t) => t.subtopic_id).filter((x): x is string => Boolean(x))
   );
-
-  // Tots els subtemes que ja tenen almenys una tasca pendent al conjunt
   const pendingSubtopics = new Set<string>(
-    pendingTemplates.map((t) => t.subtopic_id).filter((x): x is string => Boolean(x))
+    pendingContentTemplates.map((t) => t.subtopic_id).filter((x): x is string => Boolean(x))
   );
 
   while (remaining.length > 0) {
@@ -183,7 +272,6 @@ export function buildPlannerSnapshot(params: {
       }
     }
 
-    // Si hi hagués cap cicle extern, agafem el primer element
     if (chosenIdx === -1) chosenIdx = 0;
 
     const [picked] = remaining.splice(chosenIdx, 1);
@@ -193,44 +281,24 @@ export function buildPlannerSnapshot(params: {
     }
   }
 
-  // Assignació automàtica a dies disponibles a partir d'avui (reprogramació automàtica)
   const scheduleStart = today > plannerState.startDate ? today : plannerState.startDate;
-  let currentDate = scheduleStart;
-  let usedOnCurrentDate = 0;
-  let safetyCounter = 0;
+  const scheduledContentTasks = scheduleTaskQueue(
+    orderedPending,
+    scheduleStart,
+    availability,
+    unavailableSet
+  );
 
-  const scheduledPendingTasks: StudyTask[] = [];
+  // Els repassos lleugers finals van exclusivament a la finestra 01/06/2027 - 08/06/2027 (o a partir d'avui si ja hi som)
+  const lightReviewStart = scheduleStart > FINAL_REVIEW_START ? scheduleStart : FINAL_REVIEW_START;
+  const scheduledLightReviews = scheduleTaskQueue(
+    pendingLightReviewTemplates,
+    lightReviewStart,
+    availability,
+    unavailableSet
+  );
 
-  for (const tpl of orderedPending) {
-    while (safetyCounter < 730) {
-      const dow = parseLocalDate(currentDate).getDay();
-      const cap = availability[dow] ?? 0;
-
-      if (cap <= 0) {
-        currentDate = addDaysStr(currentDate, 1);
-        usedOnCurrentDate = 0;
-        safetyCounter++;
-        continue;
-      }
-
-      const fitsNormally = usedOnCurrentDate + tpl.estimatedMinutes <= cap;
-      const fitsAsOversizeAlone = usedOnCurrentDate === 0 && tpl.estimatedMinutes > maxDayCapacity;
-
-      if (fitsNormally || fitsAsOversizeAlone) {
-        scheduledPendingTasks.push({
-          ...tpl,
-          scheduledDate: currentDate,
-          status: tpl.savedStatus,
-        });
-        usedOnCurrentDate += tpl.estimatedMinutes;
-        break;
-      }
-
-      currentDate = addDaysStr(currentDate, 1);
-      usedOnCurrentDate = 0;
-      safetyCounter++;
-    }
-  }
+  const scheduledPendingTasks = [...scheduledContentTasks, ...scheduledLightReviews];
 
   const allTasks = [...completedTasks, ...scheduledPendingTasks].sort((a, b) =>
     a.scheduledDate.localeCompare(b.scheduledDate)
@@ -256,40 +324,132 @@ export function buildPlannerSnapshot(params: {
   const totalMinutesPlanned = allTasks.reduce((acc, t) => acc + t.estimatedMinutes, 0);
   const totalMinutesCompleted = completedTasks.reduce((acc, t) => acc + t.estimatedMinutes, 0);
 
+  // Càlcul estricte respecte a la data límit real del temari i simulacres (2027-05-31)
+  const availableMinutesUntilDeadline = computeAvailableMinutesBetween(
+    scheduleStart,
+    CONTENT_DEADLINE,
+    availability,
+    unavailableSet
+  );
+  const remainingContentMinutes = scheduledContentTasks.reduce(
+    (acc, t) => acc + t.estimatedMinutes,
+    0
+  );
+  const deficitMinutes = Math.max(0, remainingContentMinutes - availableMinutesUntilDeadline);
+
+  const projectedContentFinishDate =
+    scheduledContentTasks.length > 0
+      ? scheduledContentTasks[scheduledContentTasks.length - 1].scheduledDate
+      : today;
+
   const projectedFinishDate =
     scheduledPendingTasks.length > 0
       ? scheduledPendingTasks[scheduledPendingTasks.length - 1].scheduledDate
       : today;
 
-  // Càlcul del ritme respecte a la data objectiu (juny 2027)
-  const targetFinish = '2027-06-05';
-  const diffDays = Math.round(
-    (parseLocalDate(projectedFinishDate).getTime() - parseLocalDate(targetFinish).getTime()) /
+  // Càlcul dinàmic de fases cronològiques, consecutives i sense solapaments
+  let prevPhaseEnd: string | null = null;
+  const dynamicPhases = PLANNER_PHASES.map((basePhase) => {
+    const phaseTasks = allTasks.filter((t) => t.phaseId === basePhase.id);
+    const phaseContentTasks = phaseTasks.filter((t) => t.kind !== 'light_review');
+
+    const firstTaskDate =
+      phaseContentTasks.length > 0 ? phaseContentTasks[0].scheduledDate : basePhase.startDate;
+    const startDate =
+      prevPhaseEnd !== null
+        ? addDaysStr(prevPhaseEnd, 1) <= firstTaskDate
+          ? addDaysStr(prevPhaseEnd, 1)
+          : firstTaskDate
+        : scheduleStart < firstTaskDate
+        ? scheduleStart
+        : firstTaskDate;
+
+    const lastTaskDate =
+      phaseContentTasks.length > 0
+        ? phaseContentTasks[phaseContentTasks.length - 1].scheduledDate
+        : startDate;
+    const targetEndDate =
+      basePhase.id === 'phase-5'
+        ? CONTENT_DEADLINE
+        : lastTaskDate >= startDate
+        ? lastTaskDate
+        : startDate;
+
+    prevPhaseEnd = targetEndDate;
+
+    const assignedMinutes = phaseContentTasks.reduce((acc, t) => acc + t.estimatedMinutes, 0);
+    const availableMinutes = computeAvailableMinutesBetween(
+      startDate,
+      targetEndDate,
+      availability,
+      unavailableSet
+    );
+
+    return {
+      ...basePhase,
+      startDate,
+      targetEndDate,
+      assignedMinutes,
+      availableMinutes,
+    };
+  });
+
+  const overloadedPhases = dynamicPhases
+    .filter((p) => (p.assignedMinutes ?? 0) > (p.availableMinutes ?? 0))
+    .map((p) => p.id);
+
+  // Verificació setmanal (cap setmana pendent pot superar la seva capacitat disponible)
+  const pendingByWeek = new Map<string, number>();
+  for (const t of scheduledPendingTasks) {
+    const { weekStart: ws } = getWeekBounds(t.scheduledDate);
+    pendingByWeek.set(ws, (pendingByWeek.get(ws) ?? 0) + t.estimatedMinutes);
+  }
+  const overloadedWeeks: string[] = [];
+  for (const [ws, mins] of pendingByWeek.entries()) {
+    const we = addDaysStr(ws, 6);
+    const weekCap = computeAvailableMinutesBetween(ws, we, availability, unavailableSet);
+    if (mins > weekCap) {
+      overloadedWeeks.push(ws);
+    }
+  }
+
+  const diffDaysToDeadline = Math.round(
+    (parseLocalDate(projectedContentFinishDate).getTime() -
+      parseLocalDate(CONTENT_DEADLINE).getTime()) /
       (1000 * 60 * 60 * 24)
   );
 
-  let paceStatus: PaceStatus = 'on_track';
-  let paceMessage =
-    'Vas al dia per completar tot el temari i els simulacres abans de la PAU de juny 2027.';
+  const neededH = (remainingContentMinutes / 60).toFixed(1);
+  const availH = (availableMinutesUntilDeadline / 60).toFixed(1);
+  const deficitH = (deficitMinutes / 60).toFixed(1);
 
-  if (diffDays <= -14) {
+  let paceStatus: PaceStatus;
+  let paceMessage: string;
+
+  if (
+    deficitMinutes > 0 ||
+    projectedContentFinishDate > CONTENT_DEADLINE ||
+    overloadedPhases.length > 0 ||
+    overloadedWeeks.length > 0
+  ) {
+    paceStatus = deficitMinutes > 0 && deficitMinutes <= 180 ? 'slightly_behind' : 'at_risk';
+    const extraDetails: string[] = [];
+    if (overloadedPhases.length > 0) {
+      extraDetails.push(`fases sobrecarregades: ${overloadedPhases.join(', ')}`);
+    }
+    if (overloadedWeeks.length > 0) {
+      extraDetails.push(`setmanes sobrecarregades: ${overloadedWeeks.join(', ')}`);
+    }
+    paceMessage = `Dèficit de ${deficitH} h fins al 31/05/2027: resten ${neededH} h de temari, avaluacions i simulacres, però només tens ${availH} h disponibles (finalització prevista: ${projectedContentFinishDate})${extraDetails.length > 0 ? ` · ${extraDetails.join(' · ')}` : ''}. Cal ampliar la disponibilitat setmanal o recuperar dies.`;
+  } else if (diffDaysToDeadline <= -14) {
     paceStatus = 'ahead';
-    paceMessage = `Vas per davant del calendari previst: acabaries cap al ${projectedFinishDate}, amb marge extra per a repassos.`;
-  } else if (diffDays <= 0) {
-    paceStatus = 'on_track';
-    paceMessage = `Ritme adequat per arribar amb tot preparat abans de l'examen (${projectedFinishDate}).`;
-  } else if (diffDays <= 21) {
-    paceStatus = 'slightly_behind';
-    paceMessage = `Lleuger retard respecte a juny 2027 (finalització estimada: ${projectedFinishDate}). Afegeix ~30 min setmanals o aprofita un dissabte puntual.`;
+    paceMessage = `Ritme avançat: resten ${neededH} h i disposes de ${availH} h fins al 31/05/2027. Tancaràs temari i simulacres cap al ${projectedContentFinishDate}, amb marge per a la setmana suau de juny.`;
   } else {
-    paceStatus = 'at_risk';
-    paceMessage = `Ritme insuficient per acabar abans de juny 2027 (finalització estimada: ${projectedFinishDate}). Convé ampliar la disponibilitat setmanal.`;
+    paceStatus = 'on_track';
+    paceMessage = `Ritme adequat: resten ${neededH} h i disposes de ${availH} h fins al 31/05/2027 (finalització de temari i simulacres: ${projectedContentFinishDate}).`;
   }
 
-  // Progrés per assignatura (només subtemes no exclosos i no pendents de verificació)
-  const schedulableItems = getAllSubtopicItems().filter((it) =>
-    isSchedulableSubtopic(it.subtopic)
-  );
+  const schedulableItems = allItems.filter((it) => isSchedulableSubtopic(it.subtopic));
   const subjectProgress = {
     QUIMICA: { completed: 0, total: 0, mastered: 0, percent: 0 },
     BIOLOGIA: { completed: 0, total: 0, mastered: 0, percent: 0 },
@@ -319,7 +479,7 @@ export function buildPlannerSnapshot(params: {
 
   return {
     today,
-    phases: PLANNER_PHASES,
+    phases: dynamicPhases,
     tasks: allTasks,
     todayTasks,
     upcomingTasks,
@@ -328,6 +488,12 @@ export function buildPlannerSnapshot(params: {
     weeklyCompletedMinutes,
     totalMinutesPlanned,
     totalMinutesCompleted,
+    availableMinutesUntilDeadline,
+    remainingContentMinutes,
+    deficitMinutes,
+    projectedContentFinishDate,
+    overloadedPhases,
+    overloadedWeeks,
     paceStatus,
     paceMessage,
     projectedFinishDate,

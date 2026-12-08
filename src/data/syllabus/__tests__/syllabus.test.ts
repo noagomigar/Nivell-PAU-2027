@@ -206,8 +206,7 @@ describe('Cobertura completa del Temari Oficial PAU 2027 (Fase 4)', () => {
       SYLLABUS_FLASHCARDS.filter((c) => c.subtopic_id?.startsWith('BIO-1.1.'))
     ).toHaveLength(13);
     expect(SYLLABUS_FLASHCARDS.every((c) => c.isDemo === false)).toBe(true);
-    expect(INITIAL_FLASHCARDS).toHaveLength(6);
-    expect(INITIAL_FLASHCARDS.every((c) => c.isDemo === true)).toBe(true);
+    expect(INITIAL_FLASHCARDS).toHaveLength(0);
   });
 
   // ─── Correccions d'auditoria BIO-T1.1 ────────────────────────────────────
@@ -336,8 +335,7 @@ describe('Cobertura completa del Temari Oficial PAU 2027 (Fase 4)', () => {
     expect(SYLLABUS_FLASHCARDS.every((c) => c.isDemo === false)).toBe(true);
     const cardIds = new Set(SYLLABUS_FLASHCARDS.map((c) => c.card_id));
     expect(cardIds.size).toBe(SYLLABUS_FLASHCARDS.length);
-    expect(INITIAL_FLASHCARDS).toHaveLength(6);
-    expect(INITIAL_FLASHCARDS.every((c) => c.isDemo === true)).toBe(true);
+    expect(INITIAL_FLASHCARDS).toHaveLength(0);
   });
 
   it('Fase 5B rigor: BIO-1.2.2 explica les convencions del balanç energètic i BIO-1.2.1 manté SRC-BIO-03 sense inventar intermediaris', () => {
@@ -471,7 +469,7 @@ describe('Cobertura completa del Temari Oficial PAU 2027 (Fase 4)', () => {
     expect(
       SYLLABUS_FLASHCARDS.filter((c) => c.subtopic_id?.startsWith('BIO-2.1.'))
     ).toHaveLength(14);
-    expect(INITIAL_FLASHCARDS).toHaveLength(6);
+    expect(INITIAL_FLASHCARDS).toHaveLength(0);
   });
 
   // ─── Fase 5C-2: BIO-T2.2 (Expressió gènica i regulació) ─────────────────
